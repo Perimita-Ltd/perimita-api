@@ -1,0 +1,10 @@
+namespace Perimita.API.Application.Auth;
+
+public record VerifyRequest(string FirebaseToken);
+
+public record VerifyResponse(
+    string AccessToken,
+    string Role,
+    string Name,
+    Guid EstateId,
+    bool ProfileCompleted);

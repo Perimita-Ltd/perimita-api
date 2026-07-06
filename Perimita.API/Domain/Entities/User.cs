@@ -10,7 +10,7 @@ public class User
     public string? HouseNumber { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.Now ;
-
+    public bool ProfileCompleted { get; set; } = false ;
     // Navigation
     public Estate Estate { get; set; } = null!;
 }

@@ -1,0 +1,76 @@
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
+using Perimita.API.Application.Auth;
+using Perimita.API.Infrastructure.Firebase;
+using Perimita.API.Infrastructure.Persistence;
+
+namespace Perimita.API.Controllers;
+
+[ApiController]
+[Route("auth")]
+public class AuthController : ControllerBase
+{
+    private readonly IFirebaseAuthService _firebase;
+    private readonly PerimitaDbContext _db;
+    private readonly IConfiguration _config;
+
+    public AuthController(IFirebaseAuthService firebase, PerimitaDbContext db, IConfiguration config)
+    {
+        _firebase = firebase;
+        _db = db;
+        _config = config;
+    }
+
+    [HttpPost("verify")]
+    public async Task<ActionResult<VerifyResponse>> Verify([FromBody] VerifyRequest request)
+    {
+        // 1. Verify the Firebase token
+        FirebaseTokenResult firebaseUser;
+        try
+        {
+            firebaseUser = await _firebase.VerifyIdTokenAsync(request.FirebaseToken);
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Unauthorized(new { error = "invalid_token" });
+        }
+
+        if (string.IsNullOrEmpty(firebaseUser.PhoneNumber))
+            return Unauthorized(new { error = "no_phone_in_token" });
+
+        // 2. Look up the user by phone (invite-only model — must be pre-registered)
+        var user = await _db.Users
+            .FirstOrDefaultAsync(u => u.Phone == firebaseUser.PhoneNumber && u.IsActive);
+
+        if (user is null)
+            return NotFound(new { error = "not_registered" }); // → mobile shows screen 04c
+
+        // 3. Issue the Perimita JWT
+        var claims = new[]
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim("estate_id", user.EstateId.ToString()),
+            new Claim(ClaimTypes.Role, user.Role.ToString()),
+            new Claim("name", user.Name)
+        };
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Secret"]!));
+        var token = new JwtSecurityToken(
+            issuer: _config["Jwt:Issuer"],
+            audience: _config["Jwt:Audience"],
+            claims: claims,
+            expires: DateTime.Now.AddDays(7),
+            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+
+        return Ok(new VerifyResponse(
+            new JwtSecurityTokenHandler().WriteToken(token),
+            user.Role.ToString(),
+            user.Name,
+            user.EstateId,
+            user.ProfileCompleted));
+    }
+}
