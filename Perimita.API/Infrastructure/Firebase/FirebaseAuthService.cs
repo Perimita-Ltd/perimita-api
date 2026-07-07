@@ -13,20 +13,6 @@ public record FirebaseTokenResult(string Uid, string? PhoneNumber);
 
 public class FirebaseAuthService : IFirebaseAuthService
 {
-    public FirebaseAuthService(IConfiguration config)
-    {
-        // Initialise only once — FirebaseApp is a process-wide singleton
-        if (FirebaseApp.DefaultInstance is null)
-        {
-            var path = config["Firebase:ServiceAccountPath"]
-                ?? throw new InvalidOperationException("Firebase:ServiceAccountPath not configured.");
-
-            FirebaseApp.Create(new AppOptions
-            {
-                Credential = GoogleCredential.FromFile(path)
-            });
-        }
-    }
 
     public async Task<FirebaseTokenResult> VerifyIdTokenAsync(string idToken)
     {

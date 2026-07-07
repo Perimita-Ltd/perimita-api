@@ -1,9 +1,15 @@
-﻿using System.Text;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Perimita.API.Infrastructure.Firebase;
 using Perimita.API.Infrastructure.Persistence;
 using Perimita.API.Middleware;
+using System.Text;
+using FirebaseAdmin;
+using Google.Apis.Auth.OAuth2;
+
+
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +41,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddSingleton<IFirebaseAuthService, FirebaseAuthService>();
 
 // ── CORS (allow mobile app during dev) ───────────────────────
 builder.Services.AddCors(options =>
@@ -45,7 +52,21 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader());
 });
 
+// ── Firebase Admin (eager init) ─────────────────────────────
+var firebasePath = builder.Configuration["Firebase:ServiceAccountPath"]
+    ?? throw new InvalidOperationException("Firebase:ServiceAccountPath not configured.");
 
+var resolvedPath = Path.IsPathRooted(firebasePath)
+    ? firebasePath
+    : Path.Combine(builder.Environment.ContentRootPath, firebasePath);
+
+if (FirebaseApp.DefaultInstance is null)
+{
+    FirebaseApp.Create(new AppOptions
+    {
+        Credential = GoogleCredential.FromFile(resolvedPath)
+    });
+}
 var app = builder.Build();
 
 // ── Middleware pipeline ───────────────────────────────────────
