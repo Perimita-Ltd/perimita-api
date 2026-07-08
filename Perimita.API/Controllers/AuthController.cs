@@ -1,12 +1,13 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 using Perimita.API.Application.Auth;
 using Perimita.API.Infrastructure.Firebase;
 using Perimita.API.Infrastructure.Persistence;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
+using System.Text;
 
 namespace Perimita.API.Controllers;
 
@@ -72,5 +73,27 @@ public class AuthController : ControllerBase
             user.Name,
             user.EstateId,
             user.ProfileCompleted));
+    }
+
+    [HttpGet("me")]
+    [Authorize]
+    public async Task<IActionResult> Me()
+    {
+        var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)
+            ?? User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
+        if (user is null) return Unauthorized();
+
+        return Ok(new
+        {
+            user.Id,
+            user.Name,
+            user.Phone,
+            Role = user.Role.ToString(),
+            user.EstateId,
+            user.HouseNumber,
+            user.ProfileCompleted
+        });
     }
 }

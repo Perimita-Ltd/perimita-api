@@ -41,6 +41,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddAuthorizationBuilder()
+    .AddPolicy("ResidentOnly", p => p.RequireRole("Resident"))
+    .AddPolicy("GuardOnly", p => p.RequireRole("Guard"))
+    .AddPolicy("AdminOnly", p => p.RequireRole("Admin"))
+    .AddPolicy("Staff", p => p.RequireRole("Guard", "Admin"));
 builder.Services.AddSingleton<IFirebaseAuthService, FirebaseAuthService>();
 
 // ── CORS (allow mobile app during dev) ───────────────────────
