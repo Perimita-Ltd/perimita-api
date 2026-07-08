@@ -58,19 +58,30 @@ builder.Services.AddCors(options =>
 });
 
 // ── Firebase Admin (eager init) ─────────────────────────────
-var firebasePath = builder.Configuration["Firebase:ServiceAccountPath"]
-    ?? throw new InvalidOperationException("Firebase:ServiceAccountPath not configured.");
-
-var resolvedPath = Path.IsPathRooted(firebasePath)
-    ? firebasePath
-    : Path.Combine(builder.Environment.ContentRootPath, firebasePath);
+var firebaseJson = builder.Configuration["Firebase:ServiceAccountJson"];
+var firebasePath = builder.Configuration["Firebase:ServiceAccountPath"];
 
 if (FirebaseApp.DefaultInstance is null)
 {
-    FirebaseApp.Create(new AppOptions
+    GoogleCredential credential;
+
+    if (!string.IsNullOrEmpty(firebaseJson))
     {
-        Credential = GoogleCredential.FromFile(resolvedPath)
-    });
+        // Deployed: JSON provided directly via app settings (base64)
+        var json = Encoding.UTF8.GetString(Convert.FromBase64String(firebaseJson));
+        credential = GoogleCredential.FromJson(json);
+    }
+    else if (!string.IsNullOrEmpty(firebasePath))
+    {
+        // Local dev: file path as before
+        var resolved = Path.IsPathRooted(firebasePath)
+            ? firebasePath
+            : Path.Combine(builder.Environment.ContentRootPath, firebasePath);
+        credential = GoogleCredential.FromFile(resolved);
+    }
+    else throw new InvalidOperationException("No Firebase credential configured.");
+
+    FirebaseApp.Create(new AppOptions { Credential = credential });
 }
 var app = builder.Build();
 
