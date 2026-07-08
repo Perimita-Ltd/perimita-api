@@ -9,9 +9,10 @@ public class Visitor
     public string? Phone { get; set; }
     public string AccessCode { get; set; } = string.Empty;
     public DateTime ExpiresAt { get; set; }
-    public int MaxUses { get; set; } = 1;
+    public int? MaxUses { get; set; } = 1;
     public int UseCount { get; set; } = 0;
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public bool IsRevoked { get; set; } = false;
 
     // Navigation
     public Estate Estate { get; set; } = null!;

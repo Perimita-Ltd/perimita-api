@@ -41,6 +41,20 @@ public class PerimitaDbContext : DbContext
         {
             e.HasKey(x => x.Id);
             e.HasIndex(x => x.AccessCode).IsUnique();
+
+            e.HasOne(x => x.InvitedByUser)
+             .WithMany()
+             .HasForeignKey(x => x.InvitedBy);   
+            e.HasOne(x => x.Estate)
+             .WithMany()
+             .HasForeignKey(x => x.EstateId);
+        });
+        modelBuilder.Entity<AccessLog>(e =>
+        {
+            e.Property(x => x.Status).HasConversion<string>();
+            e.Property(x => x.EntryType).HasConversion<string>();
+            e.HasOne(x => x.ScannedByUser).WithMany().HasForeignKey(x => x.ScannedById);
+            e.HasOne(x => x.Visitor).WithMany().HasForeignKey(x => x.VisitorId);
         });
     }
 }

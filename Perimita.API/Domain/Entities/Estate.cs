@@ -7,7 +7,7 @@ public class Estate
     public string? Address { get; set; }
     public string? City { get; set; }
     public string? State { get; set; }
-    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     // Navigation
     public ICollection<User> Users { get; set; } = new List<User>();

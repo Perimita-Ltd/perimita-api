@@ -31,18 +31,34 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("AccessedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DenyReason")
+                        .HasColumnType("text");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<Guid>("EstateId")
                         .HasColumnType("uuid");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("integer");
+                    b.Property<Guid>("ScannedById")
+                        .HasColumnType("uuid");
 
-                    b.Property<Guid>("VisitorId")
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("VisitorId")
                         .HasColumnType("uuid");
 
                     b.HasKey("Id");
 
                     b.HasIndex("EstateId");
+
+                    b.HasIndex("ScannedById");
 
                     b.HasIndex("VisitorId");
 
@@ -196,10 +212,10 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("InvitedBy")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("InvitedByUserId")
-                        .HasColumnType("uuid");
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("boolean");
 
-                    b.Property<int>("MaxUses")
+                    b.Property<int?>("MaxUses")
                         .HasColumnType("integer");
 
                     b.Property<string>("Name")
@@ -219,7 +235,7 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EstateId");
 
-                    b.HasIndex("InvitedByUserId");
+                    b.HasIndex("InvitedBy");
 
                     b.ToTable("Visitors");
                 });
@@ -232,13 +248,19 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Perimita.API.Domain.Entities.Visitor", "Visitor")
+                    b.HasOne("Perimita.API.Domain.Entities.User", "ScannedByUser")
                         .WithMany()
-                        .HasForeignKey("VisitorId")
+                        .HasForeignKey("ScannedById")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Perimita.API.Domain.Entities.Visitor", "Visitor")
+                        .WithMany()
+                        .HasForeignKey("VisitorId");
+
                     b.Navigation("Estate");
+
+                    b.Navigation("ScannedByUser");
 
                     b.Navigation("Visitor");
                 });
@@ -294,7 +316,7 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
 
                     b.HasOne("Perimita.API.Domain.Entities.User", "InvitedByUser")
                         .WithMany()
-                        .HasForeignKey("InvitedByUserId")
+                        .HasForeignKey("InvitedBy")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
