@@ -9,8 +9,10 @@ public class User
     public UserRole Role { get; set; }
     public string? HouseNumber { get; set; }
     public bool IsActive { get; set; } = true;
-    public DateTime CreatedAt { get; set; } = DateTime.UtcNow ;
-    public bool ProfileCompleted { get; set; } = false ;
+    public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+    public bool ProfileCompleted { get; set; } = false;
+    public string? ActiveDeviceId { get; set; }
+    public DateTime? DeviceRegisteredAt { get; set; }
     // Navigation
     public Estate Estate { get; set; } = null!;
 }

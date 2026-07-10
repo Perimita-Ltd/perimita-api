@@ -155,7 +155,13 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ActiveDeviceId")
+                        .HasColumnType("text");
+
                     b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeviceRegisteredAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("EstateId")

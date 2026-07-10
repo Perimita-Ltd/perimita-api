@@ -95,6 +95,7 @@ if (app.Environment.IsDevelopment())
 app.UseMiddleware<ExceptionMiddleware>();
 app.UseCors("PerimitaPolicy");
 app.UseAuthentication();
+app.UseMiddleware<DeviceLockMiddleware>();
 app.UseAuthorization();
 app.MapControllers();
 

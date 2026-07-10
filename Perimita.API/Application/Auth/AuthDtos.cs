@@ -1,6 +1,6 @@
 namespace Perimita.API.Application.Auth;
 
-public record VerifyRequest(string FirebaseToken);
+public record VerifyRequest(string FirebaseToken, string DeviceId);
 
 public record VerifyResponse(
     string AccessToken,

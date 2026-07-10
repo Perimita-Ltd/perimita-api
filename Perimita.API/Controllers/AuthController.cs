@@ -48,7 +48,16 @@ public class AuthController : ControllerBase
             .FirstOrDefaultAsync(u => u.Phone == firebaseUser.PhoneNumber && u.IsActive);
 
         if (user is null)
-            return NotFound(new { error = "not_registered" }); // → mobile shows screen 04c
+            return NotFound(new { error = "not_registered" });
+
+        if (string.IsNullOrWhiteSpace(request.DeviceId))
+            return BadRequest(new { error = "device_id_required" });
+
+        // New device displaces any previous one
+        var isNewDevice = user.ActiveDeviceId != request.DeviceId;
+        user.ActiveDeviceId = request.DeviceId;
+        if (isNewDevice) user.DeviceRegisteredAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
 
         // 3. Issue the Perimita JWT
         var claims = new[]
@@ -56,7 +65,9 @@ public class AuthController : ControllerBase
             new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new Claim("estate_id", user.EstateId.ToString()),
             new Claim(ClaimTypes.Role, user.Role.ToString()),
-            new Claim("name", user.Name)
+            new Claim("name", user.Name),
+            new Claim("device_id", request.DeviceId)
+
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Secret"]!));
