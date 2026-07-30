@@ -1,12 +1,13 @@
-﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using FirebaseAdmin;
+using Google.Apis.Auth.OAuth2;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Perimita.API.Infrastructure.Firebase;
 using Perimita.API.Infrastructure.Persistence;
+using Perimita.API.Infrastructure.Push;
 using Perimita.API.Middleware;
 using System.Text;
-using FirebaseAdmin;
-using Google.Apis.Auth.OAuth2;
 
 
 
@@ -47,6 +48,7 @@ builder.Services.AddAuthorizationBuilder()
     .AddPolicy("AdminOnly", p => p.RequireRole("Admin"))
     .AddPolicy("Staff", p => p.RequireRole("Guard", "Admin"));
 builder.Services.AddSingleton<IFirebaseAuthService, FirebaseAuthService>();
+builder.Services.AddHttpClient<IPushService, ExpoPushService>();
 
 // ── CORS (allow mobile app during dev) ───────────────────────
 builder.Services.AddCors(options =>

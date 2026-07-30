@@ -38,8 +38,11 @@ public record ScanResponse(
 public record AccessLogResponse(
     Guid Id,
     string? VisitorName,
+    string? InvitedByName,      
     string? ScannedByName,
-    DateTime ScannedAt,
+    string? AccessCode,         
+    DateTime AccessedAt,
     string Status,
+    string EntryType,         
     string? DenyReason
 );

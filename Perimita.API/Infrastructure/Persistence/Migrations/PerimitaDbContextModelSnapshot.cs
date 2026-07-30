@@ -71,9 +71,10 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("Content")
+                    b.Property<string>("Body")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -81,13 +82,25 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("EstateId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsUrgent")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("PostedById")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Title")
                         .IsRequired()
-                        .HasColumnType("text");
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
 
                     b.HasKey("Id");
 
-                    b.HasIndex("EstateId");
+                    b.HasIndex("PostedById");
+
+                    b.HasIndex("EstateId", "CreatedAt");
 
                     b.ToTable("Announcements");
                 });
@@ -117,6 +130,42 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Estates");
+                });
+
+            modelBuilder.Entity("Perimita.API.Domain.Entities.PanicAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EstateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("RaisedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RaisedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("RespondedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RespondedById")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RaisedById");
+
+                    b.HasIndex("RespondedById");
+
+                    b.HasIndex("EstateId", "Status");
+
+                    b.ToTable("PanicAlerts");
                 });
 
             modelBuilder.Entity("Perimita.API.Domain.Entities.Payment", b =>
@@ -161,11 +210,17 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Description")
+                        .HasColumnType("text");
+
                     b.Property<DateTime?>("DeviceRegisteredAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<Guid>("EstateId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("ExpoPushToken")
+                        .HasColumnType("text");
 
                     b.Property<string>("HouseNumber")
                         .HasColumnType("text");
@@ -279,7 +334,40 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
+                    b.HasOne("Perimita.API.Domain.Entities.User", "PostedBy")
+                        .WithMany()
+                        .HasForeignKey("PostedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.Navigation("Estate");
+
+                    b.Navigation("PostedBy");
+                });
+
+            modelBuilder.Entity("Perimita.API.Domain.Entities.PanicAlert", b =>
+                {
+                    b.HasOne("Perimita.API.Domain.Entities.Estate", "Estate")
+                        .WithMany()
+                        .HasForeignKey("EstateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Perimita.API.Domain.Entities.User", "RaisedBy")
+                        .WithMany()
+                        .HasForeignKey("RaisedById")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Perimita.API.Domain.Entities.User", "RespondedBy")
+                        .WithMany()
+                        .HasForeignKey("RespondedById");
+
+                    b.Navigation("Estate");
+
+                    b.Navigation("RaisedBy");
+
+                    b.Navigation("RespondedBy");
                 });
 
             modelBuilder.Entity("Perimita.API.Domain.Entities.Payment", b =>

@@ -45,6 +45,7 @@ public class AuthController : ControllerBase
 
         // 2. Look up the user by phone (invite-only model — must be pre-registered)
         var user = await _db.Users
+            .Include(u => u.Estate)
             .FirstOrDefaultAsync(u => u.Phone == firebaseUser.PhoneNumber && u.IsActive);
 
         if (user is null)
@@ -66,8 +67,8 @@ public class AuthController : ControllerBase
             new Claim("estate_id", user.EstateId.ToString()),
             new Claim(ClaimTypes.Role, user.Role.ToString()),
             new Claim("name", user.Name),
-            new Claim("device_id", request.DeviceId)
-
+            new Claim("device_id", request.DeviceId),
+            new Claim("estate_name", user.Estate.Name)
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Secret"]!));
@@ -101,6 +102,7 @@ public class AuthController : ControllerBase
             user.Id,
             user.Name,
             user.Phone,
+            user.Description,
             Role = user.Role.ToString(),
             user.EstateId,
             user.HouseNumber,

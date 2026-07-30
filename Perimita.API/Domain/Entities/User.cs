@@ -13,6 +13,13 @@ public class User
     public bool ProfileCompleted { get; set; } = false;
     public string? ActiveDeviceId { get; set; }
     public DateTime? DeviceRegisteredAt { get; set; }
+    public string? Description { get; set; } = string.Empty;
+
+    public string? Email { get; set; }
+    public string? PasswordHash { get; set; }
+    public DateTime? PasswordSetAt { get; set; }
+
+    public string? ExpoPushToken { get; set; }
     // Navigation
     public Estate Estate { get; set; } = null!;
 }

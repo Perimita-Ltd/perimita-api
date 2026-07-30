@@ -83,9 +83,12 @@ public class AccessController : ControllerBase
 
     [HttpGet("logs")]
     [Authorize(Policy = "Staff")]
-    public async Task<ActionResult<List<AccessLogResponse>>> Logs([FromQuery] DateTime? date)
+    public async Task<ActionResult<List<AccessLogResponse>>> Logs([FromQuery] DateOnly? date)
     {
-        var day = (date ?? DateTime.UtcNow).Date;
+        // var day = (date ?? DateTime.UtcNow).Date;
+        var day = DateTime.SpecifyKind(
+        (date ?? DateOnly.FromDateTime(DateTime.UtcNow)).ToDateTime(TimeOnly.MinValue),
+        DateTimeKind.Utc);
 
         var logs = await _db.AccessLogs
             .Where(l => l.EstateId == EstateId && l.AccessedAt >= day && l.AccessedAt < day.AddDays(1))
@@ -93,8 +96,13 @@ public class AccessController : ControllerBase
             .Select(l => new AccessLogResponse(
                 l.Id,
                 l.Visitor != null ? l.Visitor.Name : null,
+                l.Visitor != null ? l.Visitor.InvitedByUser.Name : null,
                 l.ScannedByUser != null ? l.ScannedByUser.Name : null,
-                l.AccessedAt, l.Status.ToString(), l.DenyReason))
+                l.Visitor != null ? l.Visitor.AccessCode : null,
+                l.AccessedAt,
+                l.Status.ToString(),
+                l.EntryType.ToString(),
+                l.DenyReason))
             .Take(200)
             .ToListAsync();
 
