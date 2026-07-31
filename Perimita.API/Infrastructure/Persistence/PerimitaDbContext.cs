@@ -32,7 +32,7 @@ public class PerimitaDbContext : DbContext
             e.HasIndex(x => new { x.EstateId, x.Phone }).IsUnique();
             e.HasIndex(x => x.Email)
             .IsUnique()
-            .HasFilter("email IS NOT NULL");
+            .HasFilter("\"Email\" IS NOT NULL");
             e.Property(x => x.Role).HasConversion<string>();
             e.HasOne(x => x.Estate)
              .WithMany(x => x.Users)

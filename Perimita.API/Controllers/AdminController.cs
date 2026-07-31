@@ -1,12 +1,13 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity.Data;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Perimita.API.Application.Admin;
 using Perimita.API.Application.Common;
 using Perimita.API.Domain.Entities;
 using Perimita.API.Infrastructure.Persistence;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace Perimita.API.Controllers;
 
@@ -219,5 +220,27 @@ public class AdminController : ControllerBase
                 : (user.DeviceRegisteredAt == null && !user.ProfileCompleted)
                     ? "Pending"
                     : "Active"));
+    }
+
+    public record SetPasswordRequest(string Phone, string Email, string Password);
+
+    [HttpPost("dev/set-password")]
+    [AllowAnonymous]
+    public async Task<IActionResult> SetPassword(
+        [FromBody] SetPasswordRequest req,
+        [FromServices] IWebHostEnvironment env)
+    {
+        if (!env.IsDevelopment())
+            return NotFound();   // 404 in production — endpoint effectively doesn't exist
+
+        var user = await _db.Users.FirstOrDefaultAsync(u => u.Phone == req.Phone);
+        if (user is null) return NotFound();
+
+        user.Email = req.Email.Trim().ToLowerInvariant();
+        user.PasswordHash = PasswordHasher.Hash(req.Password);
+        user.PasswordSetAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+
+        return Ok(new { user.Id, user.Email });
     }
 }

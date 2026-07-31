@@ -216,6 +216,9 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("DeviceRegisteredAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Email")
+                        .HasColumnType("text");
+
                     b.Property<Guid>("EstateId")
                         .HasColumnType("uuid");
 
@@ -232,6 +235,12 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("PasswordHash")
+                        .HasColumnType("text");
+
+                    b.Property<DateTime?>("PasswordSetAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("Phone")
                         .IsRequired()
                         .HasColumnType("text");
@@ -244,6 +253,10 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Email")
+                        .IsUnique()
+                        .HasFilter("\"Email\" IS NOT NULL");
 
                     b.HasIndex("EstateId", "Phone")
                         .IsUnique();

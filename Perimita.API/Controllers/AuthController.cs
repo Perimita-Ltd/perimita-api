@@ -1,8 +1,11 @@
+using Google.Api.Gax;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Perimita.API.Application.Auth;
+using Perimita.API.Application.Common;
+using Perimita.API.Domain.Entities;
 using Perimita.API.Infrastructure.Firebase;
 using Perimita.API.Infrastructure.Persistence;
 using System.IdentityModel.Tokens.Jwt;
@@ -68,6 +71,7 @@ public class AuthController : ControllerBase
             new Claim(ClaimTypes.Role, user.Role.ToString()),
             new Claim("name", user.Name),
             new Claim("device_id", request.DeviceId),
+            new Claim("platform", "mobile"),
             new Claim("estate_name", user.Estate.Name)
         };
 
@@ -108,5 +112,70 @@ public class AuthController : ControllerBase
             user.HouseNumber,
             user.ProfileCompleted
         });
+    }
+
+    public record AdminLoginRequest(string Email, string Password);
+
+    [HttpPost("admin-login")]
+    [AllowAnonymous]
+    public async Task<IActionResult> AdminLogin(
+        [FromBody] AdminLoginRequest req,
+        CancellationToken ct)
+    {
+        var email = req.Email?.Trim().ToLowerInvariant();
+
+        var user = await _db.Users
+            .Include(u => u.Estate)
+            .FirstOrDefaultAsync(u => u.Email == email, ct);
+
+        // One generic message for every failure path — never reveal whether the
+        // email exists, the password was wrong, or the account is inactive.
+        // Each distinction is an enumeration oracle.
+        if (user is null
+            || user.PasswordHash is null
+            || !user.IsActive
+            || user.Role != UserRole.Admin
+            || !PasswordHasher.Verify(req.Password ?? "", user.PasswordHash))
+        {
+            return Unauthorized(new { error = "invalid_credentials" });
+        }
+
+        // Password login does NOT participate in device lock — a constant device id,
+        // and we deliberately do not touch ActiveDeviceId / DeviceRegisteredAt here.
+        // An admin signing into the dashboard must not displace their phone session.
+        var accessToken = BuildJwt(user, deviceId: "web-dashboard", platform: "web");
+
+        return Ok(new
+        {
+            accessToken,
+            role = user.Role.ToString(),
+            name = user.Name,
+            estateId = user.EstateId,
+            profileCompleted = user.ProfileCompleted
+        });
+    }
+
+    private string BuildJwt(Domain.Entities.User user, string deviceId, string platform)
+    {
+        var claims = new[]
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim("estate_id", user.EstateId.ToString()),
+            new Claim(ClaimTypes.Role, user.Role.ToString()),
+            new Claim("name", user.Name),
+            new Claim("device_id", deviceId),
+            new Claim("platform", platform),
+            new Claim("estate_name", user.Estate.Name)
+        };
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Secret"]!));
+        var token = new JwtSecurityToken(
+            issuer: _config["Jwt:Issuer"],
+            audience: _config["Jwt:Audience"],
+            claims: claims,
+            expires: DateTime.UtcNow.AddDays(7),
+            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
+
+        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }

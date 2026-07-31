@@ -14,6 +14,14 @@ public class DeviceLockMiddleware
     {
         if (context.User.Identity?.IsAuthenticated == true)
         {
+            // Web sessions are not device-locked — bail before touching the DB.
+            var platform = context.User.FindFirst("platform")?.Value;
+            if (platform == "web")
+            {
+                await _next(context);
+                return;
+            }
+
             var deviceClaim = context.User.FindFirstValue("device_id");
             var userId = Guid.Parse(
                 context.User.FindFirstValue(JwtRegisteredClaimNames.Sub)
