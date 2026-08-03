@@ -46,3 +46,9 @@ public record AccessLogResponse(
     string EntryType,         
     string? DenyReason
 );
+public record MyRecentVisitorResponse(
+    Guid Id,
+    string VisitorName,
+    string EntryType,      // "Entry" | "Exit"
+    DateTime AccessedAt
+);

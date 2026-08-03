@@ -108,4 +108,27 @@ public class AccessController : ControllerBase
 
         return Ok(logs);
     }
+
+    [HttpGet("my-recent")]
+    [Authorize(Policy = "ResidentOnly")]
+    public async Task<ActionResult<List<MyRecentVisitorResponse>>> MyRecent([FromQuery] int limit = 5)
+    {
+        limit = Math.Clamp(limit, 1, 20);
+
+        var items = await _db.AccessLogs
+            .Where(l => l.EstateId == EstateId
+                     && l.VisitorId != null
+                     && l.Visitor!.InvitedBy == UserId
+                     && l.Status == AccessStatus.Granted)
+            .OrderByDescending(l => l.AccessedAt)
+            .Take(limit)
+            .Select(l => new MyRecentVisitorResponse(
+                l.Id,
+                l.Visitor!.Name,
+                l.EntryType.ToString(),
+                l.AccessedAt))
+            .ToListAsync();
+
+        return Ok(items);
+    }
 }
