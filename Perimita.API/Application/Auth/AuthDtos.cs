@@ -7,4 +7,5 @@ public record VerifyResponse(
     string Role,
     string Name,
     Guid EstateId,
+    string EstateName,
     bool ProfileCompleted);

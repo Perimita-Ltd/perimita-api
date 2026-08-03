@@ -53,7 +53,7 @@ builder.Services.AddHttpClient<IPushService, ExpoPushService>();
 // ── CORS (allow mobile app during dev) ───────────────────────
 builder.Services.AddCors(options =>
 {
-    options.AddPolicy("PerimitaPolicy", policy =>
+    options.AddPolicy("PerimitaPolicy", policy => 
         policy.AllowAnyOrigin()
               .AllowAnyMethod()
               .AllowAnyHeader());

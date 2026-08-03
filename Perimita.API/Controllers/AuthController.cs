@@ -88,6 +88,7 @@ public class AuthController : ControllerBase
             user.Role.ToString(),
             user.Name,
             user.EstateId,
+            user.Estate.Name,
             user.ProfileCompleted));
     }
 
@@ -98,7 +99,11 @@ public class AuthController : ControllerBase
         var userId = Guid.Parse(User.FindFirstValue(JwtRegisteredClaimNames.Sub)
             ?? User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-        var user = await _db.Users.FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
+        var user = await _db.Users
+            .Include(u => u.Estate)
+            .FirstOrDefaultAsync(u => u.Id == userId && u.IsActive);
+
+
         if (user is null) return Unauthorized();
 
         return Ok(new
@@ -109,6 +114,7 @@ public class AuthController : ControllerBase
             user.Description,
             Role = user.Role.ToString(),
             user.EstateId,
+            estateName = user.Estate.Name,
             user.HouseNumber,
             user.ProfileCompleted
         });
