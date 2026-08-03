@@ -302,6 +302,9 @@ namespace Perimita.API.Infrastructure.Persistence.Migrations
                     b.Property<int>("UseCount")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("timestamp with time zone");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccessCode")

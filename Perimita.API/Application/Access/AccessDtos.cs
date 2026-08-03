@@ -6,7 +6,8 @@ public record CreateVisitorRequest(
     [Required, StringLength(100, MinimumLength = 2)] string Name,
     string? Phone,
     ValidityOption Validity,        // Today | TwentyFourHours | Custom
-    DateTime? CustomExpiresAt,      // required when Validity == Custom
+    DateTime ValidFrom,             // window start (arrival time)
+    DateTime ValidUntil,            // window end (expiry time)
     bool MultipleEntries
 );
 
@@ -17,7 +18,8 @@ public record VisitorResponse(
     string Name,
     string? Phone,
     string AccessCode,
-    DateTime ExpiresAt,
+    DateTime ValidFrom,
+    DateTime ValidUntil,
     int? MaxUses,
     int UseCount,
     string Status,                  // active | used | expired | revoked
@@ -28,7 +30,7 @@ public record ScanRequest([Required] string Code);
 
 public record ScanResponse(
     string Result,                  // granted | denied
-    string? DenyReason,             // invalid_code | expired | already_used | revoked
+    string? DenyReason,             // invalid_code | expired | already_used | revoked | not_yet_valid
     string? VisitorName,
     string? InvitedByName,
     string? HouseNumber,

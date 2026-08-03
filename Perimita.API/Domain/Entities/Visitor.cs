@@ -17,4 +17,5 @@ public class Visitor
     // Navigation
     public Estate Estate { get; set; } = null!;
     public User InvitedByUser { get; set; } = null!;
+    public DateTime ValidFrom { get; set; } = DateTime.UtcNow;
 }

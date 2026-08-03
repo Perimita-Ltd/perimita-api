@@ -39,6 +39,7 @@ public class AccessController : ControllerBase
         {
             null => "invalid_code",
             { IsRevoked: true } => "revoked",
+            var v when v.ValidFrom > now => "not_yet_valid",          // NEW — window not started
             var v when v.ExpiresAt <= now => "expired",
             var v when v.MaxUses.HasValue && v.UseCount >= v.MaxUses => "already_used",
             _ => null

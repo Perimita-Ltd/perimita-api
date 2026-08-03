@@ -26,18 +26,14 @@ public class VisitorsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<VisitorResponse>> Create([FromBody] CreateVisitorRequest request)
     {
-        var expiresAt = request.Validity switch
-        {
-            ValidityOption.Today => DateTime.UtcNow.Date.AddDays(1).AddSeconds(-1), // 23:59:59 UTC today
-            ValidityOption.TwentyFourHours => DateTime.UtcNow.AddHours(24),
-            ValidityOption.Custom => request.CustomExpiresAt
-                ?? throw new BadHttpRequestException("customExpiresAt required for Custom validity"),
-            _ => throw new BadHttpRequestException("Invalid validity option")
-        };
+        var validFrom = request.ValidFrom.ToUniversalTime();
+        var validUntil = request.ValidUntil.ToUniversalTime();
 
-        if (expiresAt <= DateTime.UtcNow)
+        if (validUntil <= validFrom)
+            return BadRequest(new { error = "invalid_window" });   // end must be after start
+
+        if (validUntil <= DateTime.UtcNow)
             return BadRequest(new { error = "expiry_in_past" });
-
         // Collision-safe code generation (retry on the astronomically unlikely dup)
         string code;
         var attempts = 0;
@@ -54,7 +50,8 @@ public class VisitorsController : ControllerBase
             Name = request.Name.Trim(),
             Phone = request.Phone?.Trim(),
             AccessCode = code,
-            ExpiresAt = expiresAt,
+            ValidFrom = validFrom,
+            ExpiresAt = validUntil,             // entity's field, DTO's validUntil
             MaxUses = request.MultipleEntries ? null : 1
         };
 
@@ -101,10 +98,11 @@ public class VisitorsController : ControllerBase
     }
 
     private static VisitorResponse ToResponse(Visitor v) => new(
-        v.Id, v.Name, v.Phone, v.AccessCode, v.ExpiresAt, v.MaxUses, v.UseCount,
-        Status: v.IsRevoked ? "revoked"
-              : v.ExpiresAt <= DateTime.UtcNow ? "expired"
-              : v.MaxUses.HasValue && v.UseCount >= v.MaxUses ? "used"
-              : "active",
-        v.CreatedAt);
+      v.Id, v.Name, v.Phone, v.AccessCode, v.ValidFrom, v.ExpiresAt, v.MaxUses, v.UseCount,
+      Status: v.IsRevoked ? "revoked"
+            : v.ExpiresAt <= DateTime.UtcNow ? "expired"
+            : v.ValidFrom > DateTime.UtcNow ? "scheduled"      // NEW — not yet active
+            : v.MaxUses.HasValue && v.UseCount >= v.MaxUses ? "used"
+            : "active",
+      v.CreatedAt);
 }
