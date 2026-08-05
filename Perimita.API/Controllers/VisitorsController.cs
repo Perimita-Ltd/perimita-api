@@ -1,11 +1,12 @@
-﻿using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Perimita.API.Application.Access;
+using Perimita.API.Application.Admin;
 using Perimita.API.Domain.Entities;
 using Perimita.API.Infrastructure.Persistence;
+using System.IdentityModel.Tokens.Jwt;
+using System.Security.Claims;
 
 namespace Perimita.API.Controllers;
 
@@ -62,19 +63,32 @@ public class VisitorsController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<VisitorResponse>>> List([FromQuery] string? status)
+    public async Task<ActionResult<VisitorPagedResponse<VisitorResponse>>> List(
+    [FromQuery] string? status,
+    [FromQuery] int page = 1,
+    [FromQuery] int pageSize = 20)
     {
-        var visitors = await _db.Visitors
-            .Where(v => v.InvitedBy == UserId && v.EstateId == EstateId)
+        page = Math.Max(1, page);
+        pageSize = Math.Clamp(pageSize, 1, 50);
+
+        var query = _db.Visitors
+            .Where(v => v.InvitedBy == UserId && v.EstateId == EstateId);
+
+        var totalCount = await query.CountAsync();
+
+        var visitors = await query
             .OrderByDescending(v => v.CreatedAt)
-            .Take(100)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
 
-        var result = visitors.Select(ToResponse);
-        if (!string.IsNullOrEmpty(status))
-            result = result.Where(r => r.Status == status.ToLowerInvariant());
+        var items = visitors.Select(ToResponse);
 
-        return Ok(result.ToList());
+        if (!string.IsNullOrEmpty(status))
+            items = items.Where(r => r.Status == status.ToLowerInvariant());
+
+        return Ok(new VisitorPagedResponse<VisitorResponse>(
+            items.ToList(), page, pageSize, totalCount));
     }
 
     [HttpGet("{id:guid}")]
@@ -100,9 +114,9 @@ public class VisitorsController : ControllerBase
     private static VisitorResponse ToResponse(Visitor v) => new(
       v.Id, v.Name, v.Phone, v.AccessCode, v.ValidFrom, v.ExpiresAt, v.MaxUses, v.UseCount,
       Status: v.IsRevoked ? "revoked"
-            : v.ExpiresAt <= DateTime.UtcNow ? "expired"
-            : v.ValidFrom > DateTime.UtcNow ? "scheduled"      // NEW — not yet active
-            : v.MaxUses.HasValue && v.UseCount >= v.MaxUses ? "used"
-            : "active",
+      : v.MaxUses.HasValue && v.UseCount >= v.MaxUses ? "used"   
+      : v.ValidFrom > DateTime.UtcNow ? "scheduled"             
+      : v.ExpiresAt <= DateTime.UtcNow ? "expired"             
+      : "active",
       v.CreatedAt);
 }
